@@ -1,0 +1,681 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-default",
+  "title": "Focus Timer",
+  "version": 2,
+  "thesis": {
+    "id": "thesis",
+    "facet": "brief",
+    "text": "Build Focus Timer: a Light Monochrome Pomodoro focus timer (#F8F9FA canvas, #FFFFFF card, #18181B primary, Inter + JetBrains Mono tabular numerals) with 25/5/15 min presets, Start/Pause/Reset controls, Space/R/1/2/3 keyboard shortcuts, a local session history ring buffer (max 12), and pure DOM-free timer-engine.mjs.",
+    "locked": true,
+    "struck": false,
+    "aiAnswer": "Derived from user requirements, SeaOtter × Paperclip Native Craft design tokens, and workspace structure (index.html, server.mjs)."
+  },
+  "activeFacets": [
+    "brief",
+    "copy",
+    "arch",
+    "data"
+  ],
+  "items": [
+    {
+      "id": "bl-1",
+      "facet": "brief",
+      "text": "Provide three Pomodoro presets — Focus (25 min), Short Break (5 min), and Long Break (15 min) — switching presets immediately resets the countdown to the selected preset duration.",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Core 25/5/15 Pomodoro cadence with deterministic preset switching."
+    },
+    {
+      "id": "bl-2",
+      "facet": "brief",
+      "text": "Provide Start, Pause (Resume when paused), and Reset controls with immediate inline state feedback (Idle, Running, Paused, Completed) and no blocking confirmation modals.",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Single-click reversible timer controls keep focus uninterrupted."
+    },
+    {
+      "id": "bl-3",
+      "facet": "brief",
+      "text": "Support keyboard shortcuts: Space (Start/Pause toggle), R (Reset active preset), and 1 / 2 / 3 (switch to 25 / 5 / 15 min preset), ignoring events while editable inputs are focused.",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Matches standard Pomodoro muscle memory without hijacking form inputs."
+    },
+    {
+      "id": "bl-4",
+      "facet": "brief",
+      "text": "Persist completed sessions in a local session history ring buffer capped at 12 entries (newest first, FIFO eviction beyond 12) backed by localStorage with safe in-memory fallback.",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Bounds client storage while preserving recent focus session visibility."
+    },
+    {
+      "id": "bl-5",
+      "facet": "brief",
+      "text": "Enforce Light Monochrome styling per SeaOtter × Paperclip Native Craft: #F8F9FA canvas, #FFFFFF cards, 1px #E4E4E7 hairlines, #F4F4F5 control tracks, #18181B active/primary accents, Inter UI typography, and JetBrains Mono tabular-nums countdown.",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Locked to active DESIGN.md tokens with zero ad-hoc accent colors."
+    },
+    {
+      "id": "cp-1",
+      "facet": "copy",
+      "label": "Controls",
+      "text": "Start · Pause · Resume · Reset (Space to toggle, R to reset)",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Concise verb labels aligned with primary #18181B and secondary #F4F4F5 buttons."
+    },
+    {
+      "id": "cp-2",
+      "facet": "copy",
+      "label": "Presets",
+      "text": "Focus (25:00) · Short Break (05:00) · Long Break (15:00)",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Clear preset titles mapped directly to shortcuts 1, 2, and 3."
+    },
+    {
+      "id": "cp-3",
+      "facet": "copy",
+      "label": "Status",
+      "text": "Ready · Focusing · On Break · Paused · Session completed",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Deterministic inline status badge copy without casual phrasing."
+    },
+    {
+      "id": "cp-4",
+      "facet": "copy",
+      "label": "Empty History",
+      "text": "No completed sessions yet — finish a timer to record up to 12 recent sessions",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Explicit empty state communicates the 12-entry ring buffer cap."
+    },
+    {
+      "id": "al-1",
+      "facet": "arch",
+      "label": "Engine Boundary",
+      "text": "Keep all timer state transitions, preset definitions, tick math, MM:SS formatting, and max-12 ring buffer operations in pure DOM-free timer-engine.mjs.",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Pure ESM module runs identically in Browser and Node --test without DOM mocks."
+    },
+    {
+      "id": "al-2",
+      "facet": "arch",
+      "label": "UI & Host",
+      "text": "Keep DOM rendering, keyboard binding, and localStorage I/O in index.html; keep server.mjs as a read-only static ESM preview server with zero new runtime dependencies.",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Minimal footprint with instant reload and clean separation of concerns."
+    },
+    {
+      "id": "al-3",
+      "facet": "arch",
+      "label": "Drift & Idempotency",
+      "text": "Compute remaining time from monotonic clock deltas and emit exactly one completion history entry per finished countdown.",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Prevents background tab throttling drift and duplicate history logs."
+    },
+    {
+      "id": "dl-1",
+      "facet": "data",
+      "label": "Ring Buffer Cap",
+      "text": "SessionHistoryEntry buffer holds at most 12 items; inserting a 13th atomically drops the oldest entry while keeping newest entries first.",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Guarantees bounded localStorage footprint across long-running use."
+    },
+    {
+      "id": "dl-2",
+      "facet": "data",
+      "label": "Countdown Invariant",
+      "text": "remainingMs is strictly clamped to [0, durationMs] and transitions status to completed exactly once when reaching 0.",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Eliminates negative countdown displays and double-recorded completions."
+    }
+  ],
+  "blocks": [
+    {
+      "id": "blk-brief-prose",
+      "facet": "brief",
+      "kind": "prose",
+      "title": "Product Narrative & Edge Cases",
+      "body": "**Focus Timer** is a minimalist Light Monochrome Pomodoro workstation built on `SeaOtter × Paperclip Native Craft` tokens. Users switch between **Focus (25 min)**, **Short Break (5 min)**, and **Long Break (15 min)** via a segmented preset track or keys `1` / `2` / `3`, control playback with **Start / Pause / Reset** or `Space` / `R`, and review up to **12 recent completed sessions** in a bounded local ring buffer.\n\nAll countdown logic and ring-buffer mutations live inside pure `timer-engine.mjs` with zero DOM dependencies so Node tests can validate every state transition and edge case (rapid Space toggling, preset switch while running, tab sleep catch-up, and 13th-session FIFO eviction) before deployment.\n\nCountdown numerals use `JetBrains Mono` with `font-variant-numeric: tabular-nums` to prevent horizontal jitter during ticking on both desktop (`1440×900`) and mobile (`390×844`) viewports.",
+      "collapsedByDefault": true,
+      "locked": false,
+      "struck": false,
+      "aiAnswer": "Summarizes core Pomodoro UX, keyboard ergonomics, and DOM-free engine isolation."
+    },
+    {
+      "id": "blk-brief-callout",
+      "facet": "brief",
+      "kind": "callout",
+      "title": "Keyboard Shortcuts & Monochrome Tokens",
+      "tone": "info",
+      "body": "Shortcuts: `Space` Start/Pause · `R` Reset · `1` Focus 25m · `2` Short Break 5m · `3` Long Break 15m. Tokens: `#F8F9FA` canvas, `#FFFFFF` card, `#E4E4E7` 1px border, `#F4F4F5` track, `#18181B` primary CTA & active pill.",
+      "locked": true,
+      "struck": false
+    },
+    {
+      "id": "blk-copy-matrix",
+      "facet": "copy",
+      "kind": "table",
+      "title": "State & Copy Matrix",
+      "columns": [
+        "State",
+        "Trigger",
+        "Primary Copy",
+        "Primary CTA / Hint"
+      ],
+      "rows": [
+        {
+          "id": "tr-1",
+          "cells": [
+            "Idle",
+            "Initial load / Reset / Preset switch",
+            "Ready",
+            "Start (Space)"
+          ],
+          "locked": true,
+          "struck": false,
+          "aiAnswer": "Locked baseline state for desktop and mobile viewports."
+        },
+        {
+          "id": "tr-2",
+          "cells": [
+            "Running",
+            "Click Start or press Space",
+            "Focusing / On Break",
+            "Pause (Space)"
+          ],
+          "locked": true,
+          "struck": false
+        },
+        {
+          "id": "tr-3",
+          "cells": [
+            "Paused",
+            "Click Pause or press Space while running",
+            "Paused",
+            "Resume (Space) · Reset (R)"
+          ],
+          "locked": true,
+          "struck": false
+        },
+        {
+          "id": "tr-4",
+          "cells": [
+            "Completed",
+            "Countdown reaches 00:00",
+            "Session completed",
+            "Start Again (Space) · Logged to history"
+          ],
+          "locked": true,
+          "struck": false
+        }
+      ],
+      "locked": true,
+      "struck": false
+    }
+  ],
+  "flowNodes": [
+    {
+      "id": "bf-1",
+      "facet": "brief",
+      "title": "Select Preset",
+      "subtitle": "25 / 5 / 15m · keys 1/2/3",
+      "kind": "flow",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Sets active preset and resets remaining time to full preset duration."
+    },
+    {
+      "id": "bf-2",
+      "facet": "brief",
+      "title": "Start / Pause",
+      "subtitle": "primary CTA · Space key",
+      "kind": "flow",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Toggles between running and paused states in timer-engine.mjs."
+    },
+    {
+      "id": "bf-3",
+      "facet": "brief",
+      "title": "Tick Countdown",
+      "subtitle": "pure timer-engine.mjs",
+      "kind": "flow",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Advances elapsed clock delta and clamps remainingMs to >= 0."
+    },
+    {
+      "id": "bf-4",
+      "facet": "brief",
+      "title": "Reset or Complete",
+      "subtitle": "R key or reach 00:00",
+      "kind": "flow",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Reset returns cleanly to idle; reaching 00:00 emits a single completion."
+    },
+    {
+      "id": "bf-5",
+      "facet": "brief",
+      "title": "Append History",
+      "subtitle": "local ring buffer (max 12)",
+      "kind": "flow",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Prepends completed session, evicts oldest past 12, and syncs localStorage."
+    }
+  ],
+  "flowEdges": [
+    {
+      "id": "fe-1",
+      "source": "bf-1",
+      "target": "bf-2",
+      "label": "preset ready"
+    },
+    {
+      "id": "fe-2",
+      "source": "bf-2",
+      "target": "bf-3",
+      "label": "start / resume"
+    },
+    {
+      "id": "fe-3",
+      "source": "bf-3",
+      "target": "bf-2",
+      "label": "pause"
+    },
+    {
+      "id": "fe-4",
+      "source": "bf-3",
+      "target": "bf-4",
+      "label": "00:00 / reset"
+    },
+    {
+      "id": "fe-5",
+      "source": "bf-4",
+      "target": "bf-5",
+      "label": "completed"
+    },
+    {
+      "id": "fe-6",
+      "source": "bf-4",
+      "target": "bf-1",
+      "label": "reset to idle"
+    }
+  ],
+  "archNodes": [
+    {
+      "id": "ar-1",
+      "facet": "arch",
+      "title": "Focus Timer UI",
+      "subtitle": "index.html (DOM + shortcuts + localStorage)",
+      "group": "Browser",
+      "kind": "arch",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Thin presentation layer rendering Light Monochrome controls and history list."
+    },
+    {
+      "id": "ar-2",
+      "facet": "arch",
+      "title": "Pure Timer Engine",
+      "subtitle": "timer-engine.mjs (DOM-free ESM)",
+      "group": "Domain",
+      "kind": "arch",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Pure state machine for 25/5/15 presets, tick math, formatting, and max-12 ring buffer."
+    },
+    {
+      "id": "ar-3",
+      "facet": "arch",
+      "title": "Static Preview Server",
+      "subtitle": "server.mjs (Node HTTP)",
+      "group": "Host",
+      "kind": "arch",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Read-only static asset host serving index.html and .mjs modules."
+    },
+    {
+      "id": "ar-4",
+      "facet": "arch",
+      "title": "Deploy Test Gate",
+      "subtitle": "node --test + node --check",
+      "group": "Verification",
+      "kind": "arch",
+      "locked": true,
+      "struck": false,
+      "aiAnswer": "Automated Node test suite guarding timer-engine.mjs invariants before deploy."
+    }
+  ],
+  "archEdges": [
+    {
+      "id": "ae-1",
+      "source": "ar-1",
+      "target": "ar-2",
+      "label": "pure calls",
+      "protocol": "ESM"
+    },
+    {
+      "id": "ae-2",
+      "source": "ar-3",
+      "target": "ar-1",
+      "label": "static assets",
+      "protocol": "HTTP"
+    },
+    {
+      "id": "ae-3",
+      "source": "ar-4",
+      "target": "ar-2",
+      "label": "unit tests",
+      "protocol": "Node"
+    }
+  ],
+  "crossAppNodes": [
+    {
+      "id": "xa-1",
+      "facet": "crossapp",
+      "title": "Focus Timer Web UI",
+      "subtitle": "index.html + Space/R/1/2/3 shortcuts",
+      "group": "APP / CLIENT",
+      "kind": "arch",
+      "locked": true,
+      "struck": false
+    },
+    {
+      "id": "xa-2",
+      "facet": "crossapp",
+      "title": "Pure Timer Engine",
+      "subtitle": "timer-engine.mjs (zero DOM)",
+      "group": "CORE DOMAIN",
+      "kind": "arch",
+      "locked": true,
+      "struck": false
+    },
+    {
+      "id": "xa-3",
+      "facet": "crossapp",
+      "title": "Browser LocalStorage",
+      "subtitle": "session history ring buffer (max 12)",
+      "group": "LOCAL STORAGE",
+      "kind": "arch",
+      "locked": true,
+      "struck": false
+    },
+    {
+      "id": "xa-4",
+      "facet": "crossapp",
+      "title": "Static ESM Host",
+      "subtitle": "server.mjs read-only preview",
+      "group": "STATIC HOST",
+      "kind": "arch",
+      "locked": true,
+      "struck": false
+    }
+  ],
+  "crossAppEdges": [
+    {
+      "id": "xe-1",
+      "source": "xa-1",
+      "target": "xa-2",
+      "label": "state transitions",
+      "protocol": "ESM"
+    },
+    {
+      "id": "xe-2",
+      "source": "xa-1",
+      "target": "xa-3",
+      "label": "hydrate / save",
+      "protocol": "Storage"
+    },
+    {
+      "id": "xe-3",
+      "source": "xa-4",
+      "target": "xa-1",
+      "label": "serve bundle",
+      "protocol": "HTTP"
+    }
+  ],
+  "techDecisions": [
+    {
+      "id": "td-framework",
+      "facet": "arch",
+      "topic": "Framework",
+      "question": "Which frontend stack and build approach should power Focus Timer?",
+      "impact": "Determines dependency footprint, reload latency, and alignment with the existing Node ESM static server.",
+      "options": [
+        {
+          "id": "vanilla-esm",
+          "label": "Zero-Dependency Vanilla HTML/CSS + Native ESM",
+          "summary": "Build index.html with Light Monochrome Native Craft CSS tokens and native ES module imports served directly by server.mjs.",
+          "recommended": true
+        },
+        {
+          "id": "react-vite",
+          "label": "React + Vite Bundled SPA",
+          "summary": "Introduces npm dependency tree and build pipeline overhead unnecessary for a focused single-view timer."
+        }
+      ],
+      "selectedOptionId": "vanilla-esm",
+      "locked": true,
+      "struck": false
+    },
+    {
+      "id": "td-engine-boundary",
+      "facet": "arch",
+      "topic": "Engine boundary",
+      "question": "How should Pomodoro state transitions, preset math, and history ring-buffer logic be isolated from the DOM?",
+      "impact": "Enables deterministic unit testing in Node and prevents UI/timer coupling bugs.",
+      "options": [
+        {
+          "id": "pure-timer-engine",
+          "label": "Pure DOM-Free timer-engine.mjs",
+          "summary": "Isolate 25/5/15 presets, Start/Pause/Reset/Tick transitions, MM:SS formatting, and max-12 ring buffer in timer-engine.mjs with zero DOM or localStorage imports.",
+          "recommended": true
+        },
+        {
+          "id": "dom-coupled",
+          "label": "Inline DOM-Coupled Script in index.html",
+          "summary": "Mixes setInterval, DOM updates, and storage directly; hard to verify deterministically without headless browser mocks."
+        }
+      ],
+      "selectedOptionId": "pure-timer-engine",
+      "locked": true,
+      "struck": false
+    },
+    {
+      "id": "td-deploy-test-gate",
+      "facet": "data",
+      "topic": "Deploy test gate",
+      "question": "What automated verification gate must pass before considering Focus Timer ready to deploy?",
+      "impact": "Prevents regressions in countdown precision, shortcut mappings, completion idempotency, and 12-item ring buffer eviction.",
+      "options": [
+        {
+          "id": "node-test-gate",
+          "label": "Node Built-in Test Runner + Syntax & HTTP Smoke Gate",
+          "summary": "Require node --check on server.mjs/timer-engine.mjs, passing node --test suite against pure timer-engine.mjs (presets, transitions, completion, max-12 eviction), and verified HTTP asset serving.",
+          "recommended": true
+        },
+        {
+          "id": "manual-only",
+          "label": "Manual Click-Through Only",
+          "summary": "No repeatable automated safety net for timer edge cases or storage cap regressions."
+        }
+      ],
+      "selectedOptionId": "node-test-gate",
+      "locked": true,
+      "struck": false
+    }
+  ],
+  "entities": [
+    {
+      "id": "ent-preset",
+      "name": "TimerPreset",
+      "scope": "static config (timer-engine.mjs)",
+      "fields": [
+        {
+          "id": "df-1",
+          "name": "id",
+          "type": "'focus'|'short_break'|'long_break'",
+          "pk": true,
+          "locked": true,
+          "struck": false,
+          "aiAnswer": "Stable preset identifier."
+        },
+        {
+          "id": "df-2",
+          "name": "label",
+          "type": "string",
+          "locked": true,
+          "struck": false,
+          "aiAnswer": "Display label: Focus, Short Break, Long Break."
+        },
+        {
+          "id": "df-3",
+          "name": "duration_ms",
+          "type": "1500000|300000|900000",
+          "locked": true,
+          "struck": false,
+          "aiAnswer": "Canonical preset durations (25 / 5 / 15 minutes in ms)."
+        },
+        {
+          "id": "df-4",
+          "name": "shortcut_key",
+          "type": "'1'|'2'|'3'",
+          "locked": true,
+          "struck": false,
+          "aiAnswer": "Keyboard shortcut bound to this preset."
+        }
+      ]
+    },
+    {
+      "id": "ent-timer-state",
+      "name": "TimerState",
+      "scope": "in-memory (timer-engine.mjs)",
+      "fields": [
+        {
+          "id": "df-5",
+          "name": "preset_id",
+          "type": "TimerPreset.id",
+          "fk": true,
+          "locked": true,
+          "struck": false,
+          "aiAnswer": "Currently active Pomodoro preset."
+        },
+        {
+          "id": "df-6",
+          "name": "status",
+          "type": "'idle'|'running'|'paused'|'completed'",
+          "locked": true,
+          "struck": false,
+          "aiAnswer": "Finite state machine status of the timer."
+        },
+        {
+          "id": "df-7",
+          "name": "duration_ms",
+          "type": "int > 0",
+          "locked": true,
+          "struck": false,
+          "aiAnswer": "Total duration for the active preset run."
+        },
+        {
+          "id": "df-8",
+          "name": "remaining_ms",
+          "type": "int [0..duration_ms]",
+          "locked": true,
+          "struck": false,
+          "aiAnswer": "Clamped remaining countdown milliseconds."
+        },
+        {
+          "id": "df-9",
+          "name": "last_tick_ms",
+          "type": "int?",
+          "locked": false,
+          "struck": false,
+          "aiAnswer": "Monotonic reference timestamp while running."
+        }
+      ]
+    },
+    {
+      "id": "ent-history",
+      "name": "SessionHistoryEntry",
+      "scope": "localStorage ring buffer (max 12)",
+      "fields": [
+        {
+          "id": "df-10",
+          "name": "entry_id",
+          "type": "string",
+          "pk": true,
+          "locked": true,
+          "struck": false,
+          "aiAnswer": "Unique immutable record key for a completed session."
+        },
+        {
+          "id": "df-11",
+          "name": "preset_id",
+          "type": "TimerPreset.id",
+          "fk": true,
+          "locked": true,
+          "struck": false,
+          "aiAnswer": "Preset completed in this session."
+        },
+        {
+          "id": "df-12",
+          "name": "duration_ms",
+          "type": "int > 0",
+          "locked": true,
+          "struck": false,
+          "aiAnswer": "Completed session duration in milliseconds."
+        },
+        {
+          "id": "df-13",
+          "name": "completed_at",
+          "type": "ISO-8601",
+          "locked": true,
+          "struck": false,
+          "aiAnswer": "UTC timestamp when the countdown reached 00:00."
+        },
+        {
+          "id": "df-14",
+          "name": "outcome",
+          "type": "'completed'",
+          "locked": true,
+          "struck": false,
+          "aiAnswer": "Recorded status; only completed sessions enter the 12-entry buffer."
+        }
+      ]
+    }
+  ],
+  "entityEdges": [
+    {
+      "id": "ee-1",
+      "source": "ent-preset",
+      "target": "ent-timer-state",
+      "sourceHandle": "df-1-source",
+      "targetHandle": "df-5-target",
+      "label": "1 : 1 active"
+    },
+    {
+      "id": "ee-2",
+      "source": "ent-preset",
+      "target": "ent-history",
+      "sourceHandle": "df-1-source",
+      "targetHandle": "df-11-target",
+      "label": "1 : N (max 12)"
+    }
+  ],
+  "excluded": [],
+  "updatedAt": "2026-12-19T15:52:00.000Z"
+}

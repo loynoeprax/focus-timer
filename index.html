@@ -3,22 +3,1142 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>focus-timer</title>
+    <title>Focus Timer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
     <style>
-      :root { color-scheme: light; font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; }
-      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f8f9fa; color: #18181b; }
-      main { max-width: 520px; width: calc(100% - 32px); background: #fff; border: 1px solid #e4e4e7; border-radius: 12px; padding: 28px; box-sizing: border-box; }
-      .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: #2563eb; margin-bottom: 12px; }
-      .dot { width: 7px; height: 7px; border-radius: 999px; background: #2563eb; }
-      h1 { margin: 0 0 8px; font-size: 20px; font-weight: 650; letter-spacing: -0.02em; }
-      p { margin: 0; font-size: 13px; line-height: 1.55; color: #52525b; }
+      :root {
+        color-scheme: light;
+        --canvas: #f8f9fa;
+        --surface: #ffffff;
+        --surface-muted: #f4f4f5;
+        --surface-hover: #ececed;
+        --border: #e4e4e7;
+        --ink: #18181b;
+        --ink-secondary: #52525b;
+        --ink-muted: #71717a;
+        --ink-inverse: #fafafa;
+        --primary: #18181b;
+        --primary-hover: #27272a;
+        --emerald-bg: #ecfdf5;
+        --emerald-fg: #047857;
+        --amber-bg: #fffbeb;
+        --amber-fg: #b45309;
+        --blue-bg: #eff6ff;
+        --blue-fg: #1d4ed8;
+        --radius-sm: 6px;
+        --radius-md: 8px;
+        --radius-lg: 12px;
+        --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Noto Sans SC', sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 12px;
+        line-height: 1.4;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+      }
+
+      body {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 28px 24px;
+      }
+
+      .app-shell {
+        width: 100%;
+        max-width: 920px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      /* Top bar */
+      .app-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 40px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .brand-mark {
+        width: 28px;
+        height: 28px;
+        border-radius: var(--radius-md);
+        background: var(--primary);
+        color: var(--ink-inverse);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .brand-copy {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .brand-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 650;
+        line-height: 1.3;
+        letter-spacing: -0.015em;
+        color: var(--ink);
+      }
+
+      .brand-subtitle {
+        font-size: 11.5px;
+        color: var(--ink-muted);
+        white-space: nowrap;
+      }
+
+      .header-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .meta-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 26px;
+        padding: 0 10px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--ink-secondary);
+        font-size: 11px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .meta-pill strong {
+        font-family: var(--font-mono);
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      /* Main 2-column workspace */
+      .workspace-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.38fr) minmax(296px, 0.88fr);
+        gap: 16px;
+        align-items: stretch;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      /* Timer Stage Card */
+      .timer-card {
+        padding: 24px;
+        gap: 24px;
+        justify-content: space-between;
+      }
+
+      .preset-rail {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+        padding: 4px;
+        background: var(--surface-muted);
+        border-radius: var(--radius-md);
+      }
+
+      .preset-btn {
+        appearance: none;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--ink-secondary);
+        border-radius: var(--radius-sm);
+        height: 34px;
+        padding: 0 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-family: var(--font-sans);
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease,
+          box-shadow 140ms ease;
+        white-space: nowrap;
+      }
+
+      .preset-btn:hover {
+        color: var(--ink);
+      }
+
+      .preset-btn[aria-pressed='true'] {
+        background: var(--surface);
+        color: var(--ink);
+        font-weight: 600;
+        border-color: var(--border);
+        box-shadow: 0 1px 2px rgba(24, 24, 27, 0.05);
+      }
+
+      .preset-btn:focus-visible,
+      .btn:focus-visible,
+      .ghost-btn:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+      }
+
+      .preset-mins {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .preset-btn[aria-pressed='true'] .preset-mins {
+        color: var(--ink-secondary);
+      }
+
+      /* Center readout */
+      .timer-stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 12px 0 6px;
+        gap: 14px;
+      }
+
+      .status-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 24px;
+        padding: 0 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        background: var(--surface-muted);
+        color: var(--ink-secondary);
+      }
+
+      .status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: currentColor;
+      }
+
+      .status-badge[data-status='running'] {
+        background: var(--emerald-bg);
+        color: var(--emerald-fg);
+      }
+
+      .status-badge[data-status='paused'] {
+        background: var(--amber-bg);
+        color: var(--amber-fg);
+      }
+
+      .status-badge[data-status='completed'] {
+        background: var(--blue-bg);
+        color: var(--blue-fg);
+      }
+
+      .session-caption {
+        font-size: 11.5px;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .countdown-readout {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: clamp(4rem, 7.5vw, 5.5rem);
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: -0.04em;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+        user-select: none;
+      }
+
+      .progress-wrap {
+        width: 100%;
+        max-width: 360px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .progress-track {
+        width: 100%;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--surface-muted);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--primary);
+        border-radius: 999px;
+        transition: width 180ms linear;
+      }
+
+      .progress-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .progress-meta span:last-child {
+        font-family: var(--font-mono);
+      }
+
+      /* Controls */
+      .controls-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding-top: 2px;
+      }
+
+      .btn {
+        appearance: none;
+        height: 38px;
+        padding: 0 18px;
+        border-radius: var(--radius-md);
+        font-family: var(--font-sans);
+        font-size: 12px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+      }
+
+      .btn-primary {
+        min-width: 156px;
+        background: var(--primary);
+        color: var(--ink-inverse);
+      }
+
+      .btn-primary:hover {
+        background: var(--primary-hover);
+      }
+
+      .btn-secondary {
+        min-width: 104px;
+        background: var(--surface);
+        color: var(--ink);
+        border-color: var(--border);
+      }
+
+      .btn-secondary:hover {
+        background: var(--surface-muted);
+      }
+
+      .btn-kbd {
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        font-weight: 500;
+        line-height: 1;
+        padding: 3px 5px;
+        border-radius: 4px;
+      }
+
+      .btn-primary .btn-kbd {
+        background: rgba(250, 250, 250, 0.14);
+        color: rgba(250, 250, 250, 0.9);
+      }
+
+      .btn-secondary .btn-kbd {
+        background: var(--surface-muted);
+        color: var(--ink-secondary);
+      }
+
+      /* Shortcuts footer bar */
+      .shortcuts-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 12px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border);
+      }
+
+      .shortcuts-label {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--ink-muted);
+      }
+
+      .shortcuts-list {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 12px;
+      }
+
+      .shortcut-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        color: var(--ink-secondary);
+      }
+
+      kbd {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 5px;
+        border-radius: 5px;
+        background: var(--surface-muted);
+        border: 1px solid var(--border);
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        font-weight: 500;
+        color: var(--ink);
+        line-height: 1;
+      }
+
+      /* History Panel Card */
+      .history-card {
+        overflow: hidden;
+      }
+
+      .history-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 16px 18px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .history-title-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .section-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 650;
+        line-height: 1.35;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+      }
+
+      .count-badge {
+        display: inline-flex;
+        align-items: center;
+        height: 20px;
+        padding: 0 7px;
+        border-radius: 999px;
+        background: var(--surface-muted);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--ink-secondary);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .ghost-btn {
+        appearance: none;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: var(--radius-sm);
+        height: 26px;
+        padding: 0 8px;
+        font-family: var(--font-sans);
+        font-size: 11.5px;
+        font-weight: 500;
+        color: var(--ink-muted);
+        cursor: pointer;
+        transition: background-color 140ms ease, color 140ms ease;
+      }
+
+      .ghost-btn:hover:not(:disabled) {
+        background: var(--surface-muted);
+        color: var(--ink);
+      }
+
+      .ghost-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .history-body {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        min-height: 296px;
+        max-height: 416px;
+        overflow-y: auto;
+      }
+
+      .history-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .history-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 18px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .history-row:last-child {
+        border-bottom: none;
+      }
+
+      .history-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .history-index {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--ink-muted);
+        width: 18px;
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .history-tag {
+        display: inline-flex;
+        align-items: center;
+        height: 20px;
+        padding: 0 7px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 500;
+        background: var(--surface-muted);
+        color: var(--ink);
+        white-space: nowrap;
+      }
+
+      .history-tag[data-preset='focus'] {
+        background: var(--emerald-bg);
+        color: var(--emerald-fg);
+      }
+
+      .history-tag[data-preset='short_break'] {
+        background: var(--blue-bg);
+        color: var(--blue-fg);
+      }
+
+      .history-tag[data-preset='long_break'] {
+        background: var(--amber-bg);
+        color: var(--amber-fg);
+      }
+
+      .history-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .history-duration {
+        color: var(--ink);
+        font-weight: 500;
+      }
+
+      .history-time {
+        color: var(--ink-muted);
+      }
+
+      .history-empty {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 32px 24px;
+        gap: 10px;
+        color: var(--ink-muted);
+      }
+
+      .empty-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-md);
+        background: var(--surface-muted);
+        color: var(--ink-secondary);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .empty-title {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ink-secondary);
+      }
+
+      .empty-desc {
+        margin: 0;
+        max-width: 220px;
+        font-size: 11.5px;
+        line-height: 1.45;
+        color: var(--ink-muted);
+      }
+
+      .history-footer {
+        padding: 10px 18px;
+        border-top: 1px solid var(--border);
+        background: var(--canvas);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--ink-muted);
+      }
+
+      .history-footer code {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--ink-secondary);
+      }
+
+      /* Mobile 390x844 responsive layout */
+      @media (max-width: 767px) {
+        body {
+          justify-content: flex-start;
+          padding: 14px 12px 20px;
+        }
+
+        .app-shell {
+          gap: 12px;
+        }
+
+        .app-header {
+          min-height: 36px;
+        }
+
+        .brand-title {
+          font-size: 15px;
+        }
+
+        .brand-subtitle {
+          display: none;
+        }
+
+        .workspace-grid {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 12px;
+        }
+
+        .timer-card {
+          padding: 16px;
+          gap: 16px;
+        }
+
+        .preset-btn {
+          height: 32px;
+          padding: 0 6px;
+          gap: 4px;
+          font-size: 11.5px;
+        }
+
+        .preset-mins {
+          font-size: 10.5px;
+        }
+
+        .timer-stage {
+          padding: 6px 0 2px;
+          gap: 10px;
+        }
+
+        .countdown-readout {
+          font-size: 4rem;
+        }
+
+        .controls-row {
+          width: 100%;
+          display: grid;
+          grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+          gap: 8px;
+        }
+
+        .btn-primary,
+        .btn-secondary {
+          min-width: 0;
+          width: 100%;
+          height: 36px;
+          padding: 0 12px;
+        }
+
+        .shortcuts-bar {
+          padding-top: 12px;
+          gap: 6px;
+        }
+
+        .shortcuts-label {
+          display: none;
+        }
+
+        .shortcuts-list {
+          width: 100%;
+          justify-content: space-between;
+          gap: 6px;
+        }
+
+        .shortcut-item {
+          font-size: 10.5px;
+          gap: 4px;
+        }
+
+        .section-title {
+          font-size: 13px;
+        }
+
+        .history-header {
+          padding: 12px 14px 10px;
+        }
+
+        .history-body {
+          min-height: 156px;
+          max-height: 256px;
+        }
+
+        .history-row {
+          padding: 9px 14px;
+        }
+
+        .history-empty {
+          padding: 22px 16px;
+        }
+
+        .history-footer {
+          padding: 8px 14px;
+        }
+      }
     </style>
   </head>
   <body>
-    <main>
-      <div class="tag"><span class="dot"></span>Onlook Studio Ready</div>
-      <h1>focus-timer</h1>
-      <p>Minimal monochrome Pomodoro focus timer</p>
-    </main>
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="13" r="8"></circle>
+              <path d="M12 9v4l2.5 1.5"></path>
+              <path d="M9 2h6"></path>
+            </svg>
+          </div>
+          <div class="brand-copy">
+            <h1 class="brand-title">Focus Timer</h1>
+            <span class="brand-subtitle">Monochrome Pomodoro</span>
+          </div>
+        </div>
+        <div class="header-meta">
+          <div class="meta-pill" aria-live="polite">
+            <span>Sessions</span>
+            <strong id="header-session-count">0 / 12</strong>
+          </div>
+        </div>
+      </header>
+
+      <main class="workspace-grid">
+        <section class="card timer-card" aria-label="Pomodoro timer">
+          <div class="preset-rail" role="group" aria-label="Timer presets">
+            <button type="button" class="preset-btn" data-preset="focus" aria-pressed="true">
+              <span>Focus</span>
+              <span class="preset-mins">25m</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset="short_break" aria-pressed="false">
+              <span>Short</span>
+              <span class="preset-mins">5m</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset="long_break" aria-pressed="false">
+              <span>Long</span>
+              <span class="preset-mins">15m</span>
+            </button>
+          </div>
+
+          <div class="timer-stage">
+            <div class="status-row">
+              <span id="status-badge" class="status-badge" data-status="idle">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="status-label">Ready</span>
+              </span>
+              <span id="preset-caption" class="session-caption">Focus · 25 min</span>
+            </div>
+
+            <p id="countdown-display" class="countdown-readout" role="timer" aria-live="off">25:00</p>
+
+            <div class="progress-wrap">
+              <div class="progress-track" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
+                <div id="progress-fill" class="progress-fill"></div>
+              </div>
+              <div class="progress-meta">
+                <span id="progress-hint">Press Space or Start to begin</span>
+                <span id="progress-pct">0%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <button type="button" id="toggle-btn" class="btn btn-primary">
+              <svg id="toggle-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+              </svg>
+              <span id="toggle-label">Start</span>
+              <span class="btn-kbd" aria-hidden="true">Space</span>
+            </button>
+
+            <button type="button" id="reset-btn" class="btn btn-secondary">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+              <span>Reset</span>
+              <span class="btn-kbd" aria-hidden="true">R</span>
+            </button>
+          </div>
+
+          <div class="shortcuts-bar" aria-label="Keyboard shortcuts">
+            <span class="shortcuts-label">Shortcuts</span>
+            <div class="shortcuts-list">
+              <span class="shortcut-item"><kbd>Space</kbd> Start/Pause</span>
+              <span class="shortcut-item"><kbd>R</kbd> Reset</span>
+              <span class="shortcut-item"><kbd>1</kbd> 25m</span>
+              <span class="shortcut-item"><kbd>2</kbd> 5m</span>
+              <span class="shortcut-item"><kbd>3</kbd> 15m</span>
+            </div>
+          </div>
+        </section>
+
+        <aside class="card history-card" aria-label="Recent session history">
+          <div class="history-header">
+            <div class="history-title-group">
+              <h2 class="section-title">Recent Sessions</h2>
+              <span id="history-count-badge" class="count-badge">0 / 12</span>
+            </div>
+            <button type="button" id="clear-history-btn" class="ghost-btn" disabled>Clear</button>
+          </div>
+
+          <div class="history-body" id="history-body">
+            <ul id="history-list" class="history-list" hidden></ul>
+            <div id="history-empty" class="history-empty">
+              <div class="empty-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 8v4l3 2"></path>
+                  <circle cx="12" cy="12" r="9"></circle>
+                </svg>
+              </div>
+              <p class="empty-title">No completed sessions yet</p>
+              <p class="empty-desc">Finish a timer to record up to 12 recent sessions in local history.</p>
+            </div>
+          </div>
+
+          <div class="history-footer">
+            <span>Local ring buffer</span>
+            <code>max 12 · FIFO</code>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script type="module">
+      import {
+        HISTORY_LIMIT,
+        createTimerState,
+        formatTime,
+        getPreset,
+        getProgress,
+        mapKeyToAction,
+        normalizeHistory,
+        resetTimer,
+        selectPreset,
+        tickTimer,
+        toggleTimer,
+      } from './timer-engine.mjs';
+
+      const STORAGE_KEY = 'focus-timer:history:v1';
+
+      function loadHistory() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          return normalizeHistory(JSON.parse(raw), HISTORY_LIMIT);
+        } catch {
+          return [];
+        }
+      }
+
+      function saveHistory(history) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+        } catch {
+          // Safe fallback when storage is unavailable
+        }
+      }
+
+      let state = createTimerState('focus', loadHistory());
+      let intervalId = null;
+
+      const presetButtons = Array.from(document.querySelectorAll('.preset-btn'));
+      const countdownEl = document.getElementById('countdown-display');
+      const statusBadgeEl = document.getElementById('status-badge');
+      const statusLabelEl = document.getElementById('status-label');
+      const presetCaptionEl = document.getElementById('preset-caption');
+      const progressTrackEl = document.getElementById('progress-track');
+      const progressFillEl = document.getElementById('progress-fill');
+      const progressHintEl = document.getElementById('progress-hint');
+      const progressPctEl = document.getElementById('progress-pct');
+      const toggleBtn = document.getElementById('toggle-btn');
+      const toggleLabelEl = document.getElementById('toggle-label');
+      const toggleIconEl = document.getElementById('toggle-icon');
+      const resetBtn = document.getElementById('reset-btn');
+      const headerCountEl = document.getElementById('header-session-count');
+      const historyCountBadgeEl = document.getElementById('history-count-badge');
+      const clearHistoryBtn = document.getElementById('clear-history-btn');
+      const historyListEl = document.getElementById('history-list');
+      const historyEmptyEl = document.getElementById('history-empty');
+
+      function formatClockTime(isoString) {
+        const date = new Date(isoString);
+        if (Number.isNaN(date.getTime())) return '--:--';
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+      }
+
+      function statusCopy(currentState) {
+        if (currentState.status === 'running') {
+          return currentState.presetId === 'focus' ? 'Focusing' : 'On Break';
+        }
+        if (currentState.status === 'paused') return 'Paused';
+        if (currentState.status === 'completed') return 'Session completed';
+        return 'Ready';
+      }
+
+      function hintCopy(currentState) {
+        if (currentState.status === 'running') return 'Timer active · press Space to pause';
+        if (currentState.status === 'paused') return 'Paused · Space to resume or R to reset';
+        if (currentState.status === 'completed') return 'Completed · logged to recent history';
+        return 'Press Space or Start to begin';
+      }
+
+      function ctaCopy(currentState) {
+        if (currentState.status === 'running') return 'Pause';
+        if (currentState.status === 'paused') return 'Resume';
+        if (currentState.status === 'completed') return 'Start Again';
+        return 'Start';
+      }
+
+      function setToggleIcon(isRunning) {
+        toggleIconEl.innerHTML = isRunning
+          ? '<rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect>'
+          : '<polygon points="6 4 20 12 6 20 6 4"></polygon>';
+      }
+
+      function renderHistory(history) {
+        const countLabel = `${history.length} / ${HISTORY_LIMIT}`;
+        headerCountEl.textContent = countLabel;
+        historyCountBadgeEl.textContent = countLabel;
+        clearHistoryBtn.disabled = history.length === 0;
+
+        if (history.length === 0) {
+          historyListEl.hidden = true;
+          historyListEl.innerHTML = '';
+          historyEmptyEl.hidden = false;
+          return;
+        }
+
+        historyEmptyEl.hidden = true;
+        historyListEl.hidden = false;
+        historyListEl.innerHTML = history
+          .map((item, idx) => {
+            const order = String(idx + 1).padStart(2, '0');
+            const mins = formatTime(item.durationMs);
+            const clock = formatClockTime(item.completedAt);
+            return `
+              <li class="history-row">
+                <div class="history-left">
+                  <span class="history-index">${order}</span>
+                  <span class="history-tag" data-preset="${item.presetId}">${item.label}</span>
+                </div>
+                <div class="history-right">
+                  <span class="history-duration">${mins}</span>
+                  <span class="history-time">${clock}</span>
+                </div>
+              </li>
+            `;
+          })
+          .join('');
+      }
+
+      function syncTicker() {
+        if (state.status === 'running' && intervalId === null) {
+          intervalId = window.setInterval(() => {
+            const result = tickTimer(state, Date.now());
+            state = result.state;
+            if (result.completed) {
+              saveHistory(state.history);
+              syncTicker();
+            }
+            render();
+          }, 200);
+        } else if (state.status !== 'running' && intervalId !== null) {
+          window.clearInterval(intervalId);
+          intervalId = null;
+        }
+      }
+
+      function render() {
+        const preset = getPreset(state.presetId);
+        const formatted = formatTime(state.remainingMs);
+        const pct = Math.round(getProgress(state) * 100);
+
+        countdownEl.textContent = formatted;
+        statusBadgeEl.dataset.status = state.status;
+        statusLabelEl.textContent = statusCopy(state);
+        presetCaptionEl.textContent = `${preset.label} · ${preset.minutes} min`;
+        progressFillEl.style.width = `${pct}%`;
+        progressTrackEl.setAttribute('aria-valuenow', String(pct));
+        progressHintEl.textContent = hintCopy(state);
+        progressPctEl.textContent = `${pct}%`;
+
+        toggleLabelEl.textContent = ctaCopy(state);
+        setToggleIcon(state.status === 'running');
+
+        for (const btn of presetButtons) {
+          btn.setAttribute('aria-pressed', String(btn.dataset.preset === state.presetId));
+        }
+
+        renderHistory(state.history);
+
+        document.title =
+          state.status === 'running' ? `${formatted} · Focus Timer` : 'Focus Timer';
+      }
+
+      function dispatchAction(action) {
+        if (!action) return;
+        if (action.type === 'toggle') {
+          state = toggleTimer(state, Date.now());
+          if (state.status === 'completed') saveHistory(state.history);
+        } else if (action.type === 'reset') {
+          state = resetTimer(state);
+        } else if (action.type === 'preset') {
+          state = selectPreset(state, action.presetId);
+        }
+        syncTicker();
+        render();
+      }
+
+      toggleBtn.addEventListener('click', () => dispatchAction({ type: 'toggle' }));
+      resetBtn.addEventListener('click', () => dispatchAction({ type: 'reset' }));
+
+      for (const btn of presetButtons) {
+        btn.addEventListener('click', () => {
+          dispatchAction({ type: 'preset', presetId: btn.dataset.preset });
+        });
+      }
+
+      clearHistoryBtn.addEventListener('click', () => {
+        if (state.history.length === 0) return;
+        state = { ...state, history: [] };
+        saveHistory(state.history);
+        render();
+      });
+
+      window.addEventListener('keydown', (event) => {
+        const target = event.target;
+        const isEditableTarget = Boolean(
+          target &&
+            (target.isContentEditable ||
+              target.tagName === 'INPUT' ||
+              target.tagName === 'TEXTAREA' ||
+              target.tagName === 'SELECT')
+        );
+        const action = mapKeyToAction({
+          key: event.key,
+          code: event.code,
+          metaKey: event.metaKey,
+          ctrlKey: event.ctrlKey,
+          altKey: event.altKey,
+          isEditableTarget,
+        });
+        if (!action) return;
+        if (action.type === 'toggle') {
+          event.preventDefault();
+        }
+        dispatchAction(action);
+      });
+
+      render();
+    </script>
   </body>
 </html>
